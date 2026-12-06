@@ -33,8 +33,8 @@ export default function Market() {
       setError("");
       const data = await getProducts();
       setProducts(data);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
       setLoading(false);
     }
@@ -52,8 +52,8 @@ export default function Market() {
     try {
       await createOrder({ product_id: productId, customer_id: data.user.id });
       setSuccessMsg("Order placed! The farmer will review your request.");
-    } catch (err: any) {
-      alert("Error placing order: " + err.message);
+    } catch (err: unknown) {
+      alert("Error placing order: " + (err instanceof Error ? err.message : "Unknown error"));
     } finally {
       setRequesting(null);
     }

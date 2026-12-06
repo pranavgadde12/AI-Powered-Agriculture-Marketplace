@@ -15,15 +15,22 @@ from app.routes import products, orders, ai
 async def startup_event():
     """Run when app starts"""
     print("\n" + "="*50)
-    print("🚀 AI FARM ADVISER BACKEND STARTING")
+    print("🚀 FARMIQ BACKEND STARTING")
     print("="*50)
     
     validate_settings()
     print(f"✅ App: {settings.app_name} v{settings.app_version}")
-    
-    db.connect()
-    test_connection()
-    
+
+    # A database failure at startup must not take the whole API down:
+    # /health and /docs should still answer, and product/order routes
+    # retry the connection (and return 500) per request.
+    try:
+        db.connect()
+        test_connection()
+    except Exception as exc:
+        print(f"⚠️  Database connection failed at startup: {exc}")
+        print("   The API will keep running; database routes will retry per request.")
+
     print("="*50 + "\n")
 
 async def shutdown_event():
@@ -44,7 +51,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
-    description="AI-powered agriculture platform",
+    description="FarmIQ — AI-powered agriculture marketplace",
     lifespan=lifespan
 )
 

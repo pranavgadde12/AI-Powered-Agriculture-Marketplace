@@ -43,8 +43,8 @@ export default function AI() {
       };
 
       setMessages((prev) => [...prev, aiMessage]);
-    } catch (err: any) {
-      setError("Error: " + err.message);
+    } catch (err: unknown) {
+      setError("Error: " + (err instanceof Error ? err.message : "Unknown error"));
       const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: "ai",
@@ -57,7 +57,7 @@ export default function AI() {
     }
   };
 
-  const handleKeyPress = (e: any) => {
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();

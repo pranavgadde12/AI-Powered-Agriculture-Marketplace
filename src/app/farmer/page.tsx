@@ -52,7 +52,7 @@ export default function Farmer() {
       setUserId(data.user.id);
       loadDashboardData(data.user.id);
     });
-  }, []);
+  }, [router]);
 
   const loadDashboardData = async (uid: string) => {
     try {
@@ -69,11 +69,11 @@ export default function Farmer() {
     }
   };
 
-  const handleChange = (e: any) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async (e: any) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!userId) return;
     setLoading(true);
@@ -102,8 +102,8 @@ export default function Farmer() {
         setMessage("Failed to create product. Please try again.");
         setMessageType("error");
       }
-    } catch (error: any) {
-      setMessage("Error: " + error.message);
+    } catch (error: unknown) {
+      setMessage("Error: " + (error instanceof Error ? error.message : "Unknown error"));
       setMessageType("error");
     } finally {
       setLoading(false);
@@ -117,8 +117,8 @@ export default function Farmer() {
       setMyOrders((prev) =>
         prev.map((o) => (o.id === orderId ? { ...o, status } : o))
       );
-    } catch (err: any) {
-      alert("Error updating order: " + err.message);
+    } catch (err: unknown) {
+      alert("Error updating order: " + (err instanceof Error ? err.message : "Unknown error"));
     } finally {
       setUpdatingOrder(null);
     }

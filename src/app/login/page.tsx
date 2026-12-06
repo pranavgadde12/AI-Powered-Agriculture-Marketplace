@@ -12,7 +12,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const handleLogin = async (e: any) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setError("");
@@ -33,7 +33,7 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <div className="bg-white p-8 rounded shadow-md w-full max-w-md">
         <h1 className="text-2xl font-bold mb-2">Welcome Back</h1>
-        <p className="text-gray-500 mb-6 text-sm">Log in to your Farm Advisor account</p>
+        <p className="text-gray-500 mb-6 text-sm">Log in to your FarmIQ account</p>
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>

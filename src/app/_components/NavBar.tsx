@@ -30,7 +30,7 @@ export default function NavBar() {
   return (
     <nav className="flex justify-between items-center px-8 py-4 bg-green-600 text-white shadow">
       <Link href="/" className="text-xl font-bold">
-        AI Farm Advisor
+        FarmIQ
       </Link>
       <div className="flex items-center gap-6">
         <Link href="/" className="hover:underline">Home</Link>

@@ -1,9 +1,12 @@
 """Configuration Management"""
 
 import os
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
+    # Ignore unrelated variables in .env (e.g. frontend keys) instead of
+    # crashing on startup when one is present.
+    model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
     """All app settings loaded from environment"""
     
     # Supabase (Database)
@@ -11,7 +14,7 @@ class Settings(BaseSettings):
     supabase_key: str = os.getenv("SUPABASE_KEY", "")
     
     # App Settings
-    app_name: str = "AI Farm Adviser"
+    app_name: str = "FarmIQ"
     app_version: str = "1.0.0"
     
     # API Server
@@ -23,10 +26,6 @@ class Settings(BaseSettings):
     
     # CORS
     cors_origins: list = ["*"]
-    
-    class Config:
-        env_file = ".env"
-        case_sensitive = False
 
 settings = Settings()
 
