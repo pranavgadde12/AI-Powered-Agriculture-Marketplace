@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function Home() {
   return (
     <div className="flex flex-col items-center justify-center h-screen bg-green-50">
@@ -9,12 +11,12 @@ export default function Home() {
       </p>
 
       <div className="mt-6 space-x-4">
-        <a href="/farmer" className="px-6 py-3 bg-green-600 text-white rounded">
+        <Link href="/farmer" className="px-6 py-3 bg-green-600 text-white rounded">
           Farmer Dashboard
-        </a>
-        <a href="/market" className="px-6 py-3 bg-gray-800 text-white rounded">
+        </Link>
+        <Link href="/market" className="px-6 py-3 bg-gray-800 text-white rounded">
           Browse Marketplace
-        </a>
+        </Link>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getProducts, createOrder } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -200,7 +201,11 @@ export default function Market() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {filteredProducts.map((product) => (
             <div key={product.id} className="p-6 border rounded shadow-md hover:shadow-lg transition-shadow">
-              <h2 className="text-xl font-semibold text-gray-800">{product.name}</h2>
+              <h2 className="text-xl font-semibold text-gray-800">
+                <Link href={`/market/${product.id}`} className="hover:text-green-700 hover:underline">
+                  {product.name}
+                </Link>
+              </h2>
               <p className="text-gray-500 text-xs mt-1 uppercase tracking-wide">{product.category}</p>
               <div className="mt-3 space-y-1 text-sm text-gray-600">
                 <p><span className="font-medium">Location:</span> {product.location}</p>
@@ -208,6 +213,12 @@ export default function Market() {
                 <p><span className="font-medium">Harvested:</span> {product.harvest_date}</p>
               </div>
               <p className="text-green-600 font-bold mt-4 text-2xl">${product.price.toFixed(2)}</p>
+              <Link
+                href={`/market/${product.id}`}
+                className="inline-block mt-3 text-sm text-green-700 hover:underline"
+              >
+                View details &rarr;
+              </Link>
               <button
                 onClick={() => handleRequest(product.id)}
                 disabled={requesting === product.id}
