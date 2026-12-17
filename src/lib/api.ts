@@ -61,6 +61,32 @@ export async function createProduct(product: {
   }
 }
 
+export async function updateProduct(
+  id: number,
+  product: {
+    name?: string;
+    price?: number;
+    location?: string;
+    category?: string;
+    farming_method?: string;
+    harvest_date?: string;
+  }
+) {
+  try {
+    const response = await fetch(`${API_URL}/products/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(product),
+    });
+    return await handleResponse(response);
+  } catch (error) {
+    console.error("Error updating product:", error);
+    throw error;
+  }
+}
+
 export async function deleteProduct(id: number) {
   try {
     const response = await fetch(`${API_URL}/products/${id}`, {

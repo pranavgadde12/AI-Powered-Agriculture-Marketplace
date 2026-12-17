@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { createProduct, getProducts, getOrders, updateOrderStatus } from "@/lib/api";
+import { createProduct, updateProduct, deleteProduct, getProducts, getOrders, updateOrderStatus } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 
 interface FormData {
@@ -19,6 +19,9 @@ interface Product {
   name: string;
   price: number;
   location: string;
+  category: string;
+  farming_method: string;
+  harvest_date: string;
   farmer_id: string | null;
 }
 
@@ -42,6 +45,12 @@ export default function Farmer() {
   const [myProducts, setMyProducts] = useState<Product[]>([]);
   const [myOrders, setMyOrders] = useState<Order[]>([]);
   const [updatingOrder, setUpdatingOrder] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
+
+  const emptyForm: FormData = {
+    name: "", price: "", location: "", category: "", farming_method: "", harvest_date: "",
+  };
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -87,6 +96,24 @@ export default function Farmer() {
     }
 
     try {
+      if (editingId !== null) {
+        const updated = await updateProduct(editingId, {
+          ...formData,
+          price: parseFloat(formData.price),
+        });
+        if (updated) {
+          setMessage("Product updated!");
+          setMessageType("success");
+          setFormData(emptyForm);
+          setEditingId(null);
+          loadDashboardData(userId);
+        } else {
+          setMessage("Failed to update product. Please try again.");
+          setMessageType("error");
+        }
+        return;
+      }
+
       const response = await createProduct({
         ...formData,
         price: parseFloat(formData.price),
@@ -96,7 +123,7 @@ export default function Farmer() {
       if (response.data) {
         setMessage("Product added to marketplace!");
         setMessageType("success");
-        setFormData({ name: "", price: "", location: "", category: "", farming_method: "", harvest_date: "" });
+        setFormData(emptyForm);
         loadDashboardData(userId);
       } else {
         setMessage("Failed to create product. Please try again.");
@@ -107,6 +134,43 @@ export default function Farmer() {
       setMessageType("error");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleEdit = (product: Product) => {
+    setFormData({
+      name: product.name,
+      price: String(product.price),
+      location: product.location,
+      category: product.category,
+      farming_method: product.farming_method,
+      harvest_date: product.harvest_date,
+    });
+    setEditingId(product.id);
+    setMessage("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleCancelEdit = () => {
+    setFormData(emptyForm);
+    setEditingId(null);
+    setMessage("");
+  };
+
+  const handleDelete = async (product: Product) => {
+    if (!window.confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
+    setDeletingId(product.id);
+    try {
+      await deleteProduct(product.id);
+      setMyProducts((prev) => prev.filter((p) => p.id !== product.id));
+      if (editingId === product.id) handleCancelEdit();
+      setMessage(`"${product.name}" deleted.`);
+      setMessageType("success");
+    } catch (err: unknown) {
+      setMessage("Error deleting product: " + (err instanceof Error ? err.message : "Unknown error"));
+      setMessageType("error");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -141,7 +205,9 @@ export default function Farmer() {
 
         {/* Left: Add Product + My Products */}
         <div>
-          <h2 className="text-xl font-semibold mb-4">Add New Product</h2>
+          <h2 className="text-xl font-semibold mb-4">
+            {editingId !== null ? "Edit Product" : "Add New Product"}
+          </h2>
           <div className="p-6 border rounded shadow-md">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -190,8 +256,13 @@ export default function Farmer() {
               )}
 
               <button type="submit" disabled={loading} className="w-full px-6 py-3 bg-green-600 text-white rounded font-semibold hover:bg-green-700 transition-colors disabled:bg-gray-400">
-                {loading ? "Adding..." : "Add Product to Marketplace"}
+                {loading ? (editingId !== null ? "Saving..." : "Adding...") : (editingId !== null ? "Save Changes" : "Add Product to Marketplace")}
               </button>
+              {editingId !== null && (
+                <button type="button" onClick={handleCancelEdit} className="w-full px-6 py-3 border border-gray-300 rounded font-semibold hover:bg-gray-100 transition-colors">
+                  Cancel Edit
+                </button>
+              )}
             </form>
           </div>
 
@@ -200,9 +271,27 @@ export default function Farmer() {
               <h2 className="text-xl font-semibold mb-4">Your Products ({myProducts.length})</h2>
               <div className="space-y-2">
                 {myProducts.map((p) => (
-                  <div key={p.id} className="flex justify-between items-center p-3 border rounded bg-gray-50">
-                    <span className="font-medium">{p.name}</span>
-                    <span className="text-green-600 font-semibold">${p.price.toFixed(2)}</span>
+                  <div key={p.id} className="flex justify-between items-center gap-3 p-3 border rounded bg-gray-50">
+                    <div className="min-w-0">
+                      <span className="font-medium block truncate">{p.name}</span>
+                      <span className="text-xs text-gray-500">{p.category} · {p.location}</span>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-green-600 font-semibold">${p.price.toFixed(2)}</span>
+                      <button
+                        onClick={() => handleEdit(p)}
+                        className="px-3 py-1 text-sm border border-green-600 text-green-700 rounded hover:bg-green-50"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDelete(p)}
+                        disabled={deletingId === p.id}
+                        className="px-3 py-1 text-sm border border-red-500 text-red-600 rounded hover:bg-red-50 disabled:bg-gray-200 disabled:text-gray-400"
+                      >
+                        {deletingId === p.id ? "Deleting..." : "Delete"}
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

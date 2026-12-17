@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, HTTPException
 from app.database import get_supabase
-from app.models import ProductCreate, ProductResponse
+from app.models import ProductCreate, ProductResponse, ProductUpdate
 
 router = APIRouter()
 
@@ -49,6 +49,28 @@ async def create_product(product: ProductCreate):
             raise HTTPException(status_code=400, detail="Failed to create product")
         
         return {"message": "✅ Product created", "data": response.data[0]}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.put("/products/{product_id}", response_model=ProductResponse)
+async def update_product(product_id: int, product: ProductUpdate):
+    """Update a product (for farmers). Only provided fields change."""
+    try:
+        supabase = get_supabase()
+        existing = supabase.table("products").select("*").eq("id", product_id).execute()
+        if not existing.data:
+            raise HTTPException(status_code=404, detail="Product not found")
+
+        updates = product.model_dump(exclude_unset=True)
+        if not updates:
+            return existing.data[0]
+
+        response = supabase.table("products").update(updates).eq("id", product_id).execute()
+        if not response.data:
+            raise HTTPException(status_code=404, detail="Product not found")
+        return response.data[0]
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
