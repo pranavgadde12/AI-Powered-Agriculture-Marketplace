@@ -16,6 +16,7 @@ export default function AI() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"farmer" | "customer">("farmer");
+  const [contextCount, setContextCount] = useState<number | null>(null);
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -34,6 +35,11 @@ export default function AI() {
 
     try {
       const response = await chatWithAI(input, mode);
+      setContextCount(
+        typeof response.products_in_context === "number"
+          ? response.products_in_context
+          : null
+      );
 
       const aiMessage: Message = {
         id: (Date.now() + 1).toString(),
@@ -68,12 +74,17 @@ export default function AI() {
     setMode(newMode);
     setMessages([]);
     setError("");
+    setContextCount(null);
   };
 
   return (
     <div className="p-10 max-w-3xl mx-auto">
       <h1 className="text-3xl font-bold mb-2">Farm Advisor AI</h1>
-      <p className="text-gray-600 mb-6">Powered by Claude AI</p>
+      <p className="text-gray-600 mb-1">Powered by Claude AI</p>
+      <p className="text-gray-600 text-sm mb-6">
+        Answers reference the products currently listed in the marketplace —
+        prompt context, not RAG.
+      </p>
 
       {/* Mode Toggle */}
       <div className="flex gap-2 mb-6">
@@ -164,6 +175,14 @@ export default function AI() {
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4 text-sm">
           {error}
         </div>
+      )}
+
+      {/* Product context note */}
+      {contextCount !== null && contextCount > 0 && (
+        <p className="text-gray-500 text-xs mb-4">
+          Answered using {contextCount} product
+          {contextCount === 1 ? "" : "s"} currently listed in the marketplace.
+        </p>
       )}
 
       {/* Input Area */}

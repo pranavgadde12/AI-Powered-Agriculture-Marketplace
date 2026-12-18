@@ -77,3 +77,4 @@ class AIResponse(BaseModel):
     """Response from AI"""
     response: str
     tokens_used: Optional[int] = None
+    products_in_context: Optional[int] = None
