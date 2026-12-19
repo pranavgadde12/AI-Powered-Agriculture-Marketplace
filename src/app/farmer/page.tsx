@@ -197,9 +197,27 @@ export default function Farmer() {
     return "text-yellow-600 font-semibold";
   };
 
+  const stats = [
+    { label: "Products listed", value: myProducts.length, color: "text-gray-900" },
+    { label: "Total orders", value: myOrders.length, color: "text-gray-900" },
+    { label: "Pending", value: myOrders.filter((o) => o.status === "pending").length, color: "text-yellow-600" },
+    { label: "Accepted", value: myOrders.filter((o) => o.status === "accepted").length, color: "text-green-600" },
+    { label: "Rejected", value: myOrders.filter((o) => o.status === "rejected").length, color: "text-red-500" },
+  ];
+
   return (
     <div className="p-10">
       <h1 className="text-3xl font-bold mb-8">Farmer Dashboard</h1>
+
+      {/* At-a-glance stats, computed from your products and orders */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-10">
+        {stats.map((stat) => (
+          <div key={stat.label} className="p-4 border rounded shadow-sm bg-white">
+            <p className={`text-3xl font-bold ${stat.color}`}>{stat.value}</p>
+            <p className="text-sm text-gray-500 mt-1">{stat.label}</p>
+          </div>
+        ))}
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
 
