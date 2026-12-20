@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { getProductById, createOrder } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { LoadingState, ErrorState } from "@/app/_components/PageStates";
 
 interface Product {
   id: number;
@@ -27,6 +28,7 @@ export default function ProductDetail() {
   const [error, setError] = useState("");
   const [requesting, setRequesting] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
+  const [orderError, setOrderError] = useState("");
 
   useEffect(() => {
     if (!Number.isInteger(id) || id <= 0) {
@@ -60,11 +62,12 @@ export default function ProductDetail() {
 
     setRequesting(true);
     setSuccessMsg("");
+    setOrderError("");
     try {
       await createOrder({ product_id: id, customer_id: data.user.id });
       setSuccessMsg("Order placed! The farmer will review your request.");
     } catch (err: unknown) {
-      alert("Error placing order: " + (err instanceof Error ? err.message : "Unknown error"));
+      setOrderError("Error placing order: " + (err instanceof Error ? err.message : "Unknown error"));
     } finally {
       setRequesting(false);
     }
@@ -72,9 +75,9 @@ export default function ProductDetail() {
 
   if (loading) {
     return (
-      <div className="p-10 text-center">
+      <div className="p-10">
         <h1 className="text-3xl font-bold mb-6">Product details</h1>
-        <p className="text-gray-600">Loading product...</p>
+        <LoadingState message="Loading product..." />
       </div>
     );
   }
@@ -86,13 +89,11 @@ export default function ProductDetail() {
           &larr; Back to Marketplace
         </Link>
         <h1 className="text-3xl font-bold mt-6 mb-6">Product details</h1>
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-          <p>Could not load this product: {error || "Product not found"}</p>
-          <p className="text-sm mt-1">Make sure the backend is running on http://localhost:8000</p>
-        </div>
-        <button onClick={loadProduct} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded">
-          Retry
-        </button>
+        <ErrorState
+          message={`Could not load this product: ${error || "Product not found"}`}
+          hint="Make sure the backend is running on http://localhost:8000"
+          onRetry={loadProduct}
+        />
       </div>
     );
   }
@@ -106,6 +107,12 @@ export default function ProductDetail() {
       {successMsg && (
         <div className="mt-6 bg-green-100 border border-green-400 text-green-800 px-4 py-3 rounded">
           {successMsg}
+        </div>
+      )}
+
+      {orderError && (
+        <div className="mt-6">
+          <ErrorState message={orderError} />
         </div>
       )}
 

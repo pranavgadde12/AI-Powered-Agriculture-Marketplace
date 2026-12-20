@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { chatWithAI } from "@/lib/api";
+import { ErrorState } from "@/app/_components/PageStates";
 
 interface Message {
   id: string;
@@ -17,24 +18,30 @@ export default function AI() {
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"farmer" | "customer">("farmer");
   const [contextCount, setContextCount] = useState<number | null>(null);
+  const [lastPrompt, setLastPrompt] = useState("");
 
-  const handleSend = async () => {
-    if (!input.trim()) return;
+  const handleSend = async (text?: string) => {
+    const prompt = (text ?? input).trim();
+    if (!prompt) return;
 
     const userMessage: Message = {
       id: Date.now().toString(),
       role: "user",
-      text: input,
+      text: prompt,
       timestamp: new Date(),
     };
 
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
+    // Only append a new user bubble when this is a fresh message, not a retry.
+    if (text === undefined) {
+      setMessages((prev) => [...prev, userMessage]);
+      setInput("");
+    }
+    setLastPrompt(prompt);
     setLoading(true);
     setError("");
 
     try {
-      const response = await chatWithAI(input, mode);
+      const response = await chatWithAI(prompt, mode);
       setContextCount(
         typeof response.products_in_context === "number"
           ? response.products_in_context
@@ -75,6 +82,7 @@ export default function AI() {
     setMessages([]);
     setError("");
     setContextCount(null);
+    setLastPrompt("");
   };
 
   return (
@@ -161,8 +169,16 @@ export default function AI() {
             ))}
             {loading && (
               <div className="flex justify-start">
-                <div className="bg-white border text-gray-800 px-4 py-3 rounded-lg rounded-bl-none shadow-sm">
-                  <p className="text-sm">Thinking...</p>
+                <div
+                  role="status"
+                  aria-label="AI is thinking"
+                  className="bg-white border text-gray-800 px-4 py-3 rounded-lg rounded-bl-none shadow-sm"
+                >
+                  <span className="inline-flex gap-1" aria-hidden="true">
+                    <span className="w-2 h-2 rounded-full bg-gray-400 animate-bounce" />
+                    <span className="w-2 h-2 rounded-full bg-gray-400 animate-bounce [animation-delay:150ms]" />
+                    <span className="w-2 h-2 rounded-full bg-gray-400 animate-bounce [animation-delay:300ms]" />
+                  </span>
                 </div>
               </div>
             )}
@@ -172,8 +188,12 @@ export default function AI() {
 
       {/* Error Display */}
       {error && (
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4 text-sm">
-          {error}
+        <div className="mb-4 text-sm">
+          <ErrorState
+            message={error}
+            hint="Make sure the backend is running on http://localhost:8000"
+            onRetry={lastPrompt ? () => handleSend(lastPrompt) : undefined}
+          />
         </div>
       )}
 
@@ -201,7 +221,7 @@ export default function AI() {
           className="flex-1 border rounded p-3 font-sans focus:outline-none focus:border-green-600 disabled:bg-gray-100 resize-none"
         />
         <button
-          onClick={handleSend}
+          onClick={() => handleSend()}
           disabled={loading || !input.trim()}
           className="px-6 py-3 bg-green-600 text-white rounded font-semibold hover:bg-green-700 transition-colors disabled:bg-gray-400 h-fit self-end"
         >

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getProducts, createOrder } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { LoadingState, ErrorState, EmptyState } from "@/app/_components/PageStates";
 
 interface Product {
   id: number;
@@ -23,6 +24,7 @@ export default function Market() {
   const [error, setError] = useState("");
   const [requesting, setRequesting] = useState<number | null>(null);
   const [successMsg, setSuccessMsg] = useState("");
+  const [orderError, setOrderError] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [location, setLocation] = useState("all");
@@ -88,11 +90,12 @@ export default function Market() {
 
     setRequesting(productId);
     setSuccessMsg("");
+    setOrderError("");
     try {
       await createOrder({ product_id: productId, customer_id: data.user.id });
       setSuccessMsg("Order placed! The farmer will review your request.");
     } catch (err: unknown) {
-      alert("Error placing order: " + (err instanceof Error ? err.message : "Unknown error"));
+      setOrderError("Error placing order: " + (err instanceof Error ? err.message : "Unknown error"));
     } finally {
       setRequesting(null);
     }
@@ -100,9 +103,9 @@ export default function Market() {
 
   if (loading) {
     return (
-      <div className="p-10 text-center">
+      <div className="p-10">
         <h1 className="text-3xl font-bold mb-6">Marketplace</h1>
-        <p className="text-gray-600">Loading products...</p>
+        <LoadingState message="Loading products..." />
       </div>
     );
   }
@@ -111,13 +114,11 @@ export default function Market() {
     return (
       <div className="p-10">
         <h1 className="text-3xl font-bold mb-6">Marketplace</h1>
-        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-          <p>Error loading products: {error}</p>
-          <p className="text-sm mt-1">Make sure the backend is running on http://localhost:8000</p>
-        </div>
-        <button onClick={loadProducts} className="mt-4 px-4 py-2 bg-blue-600 text-white rounded">
-          Retry
-        </button>
+        <ErrorState
+          message={`Error loading products: ${error}`}
+          hint="Make sure the backend is running on http://localhost:8000"
+          onRetry={loadProducts}
+        />
       </div>
     );
   }
@@ -186,17 +187,23 @@ export default function Market() {
         </div>
       )}
 
+      {orderError && (
+        <div className="mb-6">
+          <ErrorState message={orderError} />
+        </div>
+      )}
+
       {products.length === 0 ? (
-        <div className="bg-yellow-100 border border-yellow-400 text-yellow-800 px-4 py-3 rounded">
-          No products yet. Farmers can add products from the Farmer Dashboard.
-        </div>
+        <EmptyState message="No products yet. Farmers can add products from the Farmer Dashboard." />
       ) : filteredProducts.length === 0 ? (
-        <div className="bg-yellow-100 border border-yellow-400 text-yellow-800 px-4 py-3 rounded">
-          No products match your search. Try a different name, category, or location.
-          <button onClick={clearFilters} className="ml-2 underline font-semibold">
-            Clear filters
-          </button>
-        </div>
+        <EmptyState
+          message="No products match your search. Try a different name, category, or location."
+          action={
+            <button onClick={clearFilters} className="ml-2 underline font-semibold">
+              Clear filters
+            </button>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {filteredProducts.map((product) => (

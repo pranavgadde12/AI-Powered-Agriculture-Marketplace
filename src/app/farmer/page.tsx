@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createProduct, updateProduct, deleteProduct, getProducts, getOrders, updateOrderStatus } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import { LoadingState, ErrorState, EmptyState } from "@/app/_components/PageStates";
 
 interface FormData {
   name: string;
@@ -44,6 +45,8 @@ export default function Farmer() {
   const [messageType, setMessageType] = useState<"success" | "error" | "">("");
   const [myProducts, setMyProducts] = useState<Product[]>([]);
   const [myOrders, setMyOrders] = useState<Order[]>([]);
+  const [dashboardLoading, setDashboardLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState("");
   const [updatingOrder, setUpdatingOrder] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -64,6 +67,8 @@ export default function Farmer() {
   }, [router]);
 
   const loadDashboardData = async (uid: string) => {
+    setDashboardLoading(true);
+    setDashboardError("");
     try {
       const allProducts = await getProducts();
       const farmerProducts = allProducts.filter((p: Product) => p.farmer_id === uid);
@@ -73,8 +78,10 @@ export default function Farmer() {
       const productIds = farmerProducts.map((p: Product) => p.id);
       const farmerOrders = allOrders.filter((o: Order) => productIds.includes(o.product_id));
       setMyOrders(farmerOrders);
-    } catch (err) {
-      console.error("Error loading dashboard data:", err);
+    } catch (err: unknown) {
+      setDashboardError(err instanceof Error ? err.message : "Unknown error");
+    } finally {
+      setDashboardLoading(false);
     }
   };
 
@@ -182,7 +189,8 @@ export default function Farmer() {
         prev.map((o) => (o.id === orderId ? { ...o, status } : o))
       );
     } catch (err: unknown) {
-      alert("Error updating order: " + (err instanceof Error ? err.message : "Unknown error"));
+      setMessage("Error updating order: " + (err instanceof Error ? err.message : "Unknown error"));
+      setMessageType("error");
     } finally {
       setUpdatingOrder(null);
     }
@@ -209,6 +217,16 @@ export default function Farmer() {
     <div className="p-10">
       <h1 className="text-3xl font-bold mb-8">Farmer Dashboard</h1>
 
+      {dashboardLoading ? (
+        <LoadingState message="Loading your dashboard..." />
+      ) : dashboardError ? (
+        <ErrorState
+          message={`Error loading dashboard: ${dashboardError}`}
+          hint="Make sure the backend is running on http://localhost:8000"
+          onRetry={userId ? () => loadDashboardData(userId) : undefined}
+        />
+      ) : (
+      <>
       {/* At-a-glance stats, computed from your products and orders */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-10">
         {stats.map((stat) => (
@@ -284,7 +302,12 @@ export default function Farmer() {
             </form>
           </div>
 
-          {myProducts.length > 0 && (
+          {myProducts.length === 0 ? (
+            <div className="mt-8">
+              <h2 className="text-xl font-semibold mb-4">Your Products (0)</h2>
+              <EmptyState message="You haven't listed any products yet. Add your first one with the form above." />
+            </div>
+          ) : (
             <div className="mt-8">
               <h2 className="text-xl font-semibold mb-4">Your Products ({myProducts.length})</h2>
               <div className="space-y-2">
@@ -368,6 +391,8 @@ export default function Farmer() {
           )}
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }
