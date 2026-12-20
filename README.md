@@ -11,7 +11,7 @@ and ask an AI assistant about farming methods, harvests, and product origin.
 | Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS |
 | Backend | FastAPI, Python 3.11, Uvicorn, Pydantic |
 | Database & auth | Supabase (PostgreSQL + Supabase Auth) |
-| AI | Anthropic Claude (Haiku) via the Anthropic API |
+| AI | Google Gemini (free tier) via the Gemini API |
 
 ## Features
 
@@ -49,7 +49,7 @@ and ask an AI assistant about farming methods, harvests, and product origin.
 
 - Node.js 20+ and npm
 - Python 3.11+
-- A Supabase project, and an Anthropic API key for the AI chat
+- A Supabase project, and a Google Gemini API key (free tier) for the AI chat
 
 ### 1. Set up the database
 
@@ -63,7 +63,7 @@ cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # fill in SUPABASE_URL, SUPABASE_KEY, ANTHROPIC_API_KEY
+cp .env.example .env   # fill in SUPABASE_URL, SUPABASE_KEY, GEMINI_API_KEY
 uvicorn main:app --reload --port 8000
 ```
 

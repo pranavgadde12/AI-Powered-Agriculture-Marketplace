@@ -5,7 +5,7 @@
 - Frontend: Next.js 16, React 19, TypeScript, Tailwind CSS (`src/`)
 - Backend: FastAPI, Python 3.11, Pydantic (`backend/`, entry point `backend/main.py`)
 - Database & auth: Supabase (PostgreSQL + Supabase Auth); schema in `supabase/schema.sql`
-- AI: Anthropic Claude Haiku, via `POST /api/ai/chat`
+- AI: Google Gemini (free tier, `gemini-2.0-flash`), via `POST /api/ai/chat`
 
 ## Commands
 
@@ -16,7 +16,7 @@ npm run lint && npm run build     # frontend checks (lint must pass)
 cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env              # SUPABASE_URL, SUPABASE_KEY, ANTHROPIC_API_KEY
+cp .env.example .env              # SUPABASE_URL, SUPABASE_KEY, GEMINI_API_KEY
 uvicorn main:app --reload --port 8000   # backend, http://localhost:8000/docs
 python test_api.py                # manual smoke test against a running backend
 ```

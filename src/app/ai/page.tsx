@@ -88,7 +88,7 @@ export default function AI() {
   return (
     <div className="p-10 max-w-3xl mx-auto">
       <h1 className="text-3xl font-bold mb-2">Farm Advisor AI</h1>
-      <p className="text-gray-600 mb-1">Powered by Claude AI</p>
+      <p className="text-gray-600 mb-1">Powered by Google Gemini</p>
       <p className="text-gray-600 text-sm mb-6">
         Answers reference the products currently listed in the marketplace —
         prompt context, not RAG.

@@ -1,12 +1,16 @@
 """AI Routes - AI assistant endpoints"""
 
-import anthropic
 from fastapi import APIRouter, HTTPException
+from google import genai
+from google.genai import types
 from app.database import get_supabase
 from app.models import AIMessage, AIResponse
 from app.config import settings
 
 router = APIRouter()
+
+# Free-tier Gemini model for the AI chat.
+GEMINI_MODEL = "gemini-2.0-flash"
 
 FARMER_PROMPT = """You are an expert agriculture advisor.
 Help farmers with: crop selection, soil health, pest control, irrigation, and livestock care.
@@ -17,7 +21,7 @@ Given product data (location, farming method, harvest date),
 explain how the product was grown and why it's trustworthy.
 Build confidence in the customer. Keep responses concise."""
 
-# Max listings passed to Claude as prompt context, so the prompt stays bounded.
+# Max listings passed to Gemini as prompt context, so the prompt stays bounded.
 MAX_CONTEXT_PRODUCTS = 30
 
 PRODUCT_CONTEXT_TEMPLATE = """
@@ -42,7 +46,7 @@ def _format_product_context(products) -> str:
 
 
 async def _fetch_product_context():
-    """Fetch the current marketplace products for the Claude prompt.
+    """Fetch the current marketplace products for the Gemini prompt.
 
     Returns (context_block, product_count). Returns ("", 0) when the
     marketplace is empty or unreachable, so a product-fetch failure never
@@ -65,30 +69,35 @@ async def _fetch_product_context():
 @router.post("/ai/chat", response_model=AIResponse)
 async def chat_with_ai(message: AIMessage):
     """Chat with AI farming advisor, with the current marketplace listings
-    passed to Claude as prompt context."""
+    passed to Gemini as prompt context."""
     product_context, product_count = await _fetch_product_context()
 
-    if not settings.anthropic_api_key:
-        raise HTTPException(status_code=500, detail="ANTHROPIC_API_KEY not set in .env")
+    if not settings.gemini_api_key:
+        raise HTTPException(status_code=500, detail="GEMINI_API_KEY not set in .env")
 
     try:
-        client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
+        client = genai.Client(api_key=settings.gemini_api_key)
 
         system_prompt = FARMER_PROMPT if message.mode == "farmer" else CUSTOMER_PROMPT
         if product_context:
             system_prompt += product_context
 
-        response = client.messages.create(
-            model="claude-haiku-4-5-20251001",
-            max_tokens=1024,
-            system=system_prompt,
-            messages=[{"role": "user", "content": message.message}],
+        response = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=message.message,
+            config=types.GenerateContentConfig(system_instruction=system_prompt),
         )
 
+        tokens_used = 0
+        if response.usage_metadata is not None:
+            tokens_used = response.usage_metadata.total_token_count or 0
+
         return AIResponse(
-            response=response.content[0].text,
-            tokens_used=response.usage.input_tokens + response.usage.output_tokens,
+            response=response.text or "",
+            tokens_used=tokens_used,
             products_in_context=product_count,
         )
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

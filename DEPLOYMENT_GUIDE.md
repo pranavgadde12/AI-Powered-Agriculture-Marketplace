@@ -1,7 +1,7 @@
 # Deployment Guide
 
 Frontend: **Vercel**. Backend: **Railway** (Dockerfile). Database and auth:
-**Supabase**. AI: **Anthropic Claude**.
+**Supabase**. AI: **Google Gemini (free tier)**.
 
 ## 1. Database
 
@@ -20,7 +20,7 @@ Frontend: **Vercel**. Backend: **Railway** (Dockerfile). Database and auth:
 3. Set these environment variables in Railway:
    - `SUPABASE_URL`
    - `SUPABASE_KEY`
-   - `ANTHROPIC_API_KEY` (create one at console.anthropic.com)
+   - `GEMINI_API_KEY` (free tier, create one at aistudio.google.com/apikey)
 4. Generate a public domain for the service and note the URL,
    e.g. `https://farmiq-backend.up.railway.app`.
 

@@ -21,8 +21,8 @@ class Settings(BaseSettings):
     api_host: str = os.getenv("API_HOST", "127.0.0.1")
     api_port: int = int(os.getenv("API_PORT", "8000"))
     
-    # AI (Anthropic Claude)
-    anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "")
+    # AI (Google Gemini, free tier)
+    gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
     
     # CORS
     cors_origins: list = ["*"]
