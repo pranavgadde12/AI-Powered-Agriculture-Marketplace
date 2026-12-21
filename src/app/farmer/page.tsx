@@ -3,8 +3,9 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createProduct, updateProduct, deleteProduct, getProducts, getOrders, updateOrderStatus } from "@/lib/api";
+import { validateProductForm, hasErrors, type ProductField } from "@/lib/validation";
 import { supabase } from "@/lib/supabase";
-import { LoadingState, ErrorState, EmptyState } from "@/app/_components/PageStates";
+import { LoadingState, ErrorState, EmptyState, FieldError } from "@/app/_components/PageStates";
 
 interface FormData {
   name: string;
@@ -43,6 +44,7 @@ export default function Farmer() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"success" | "error" | "">("");
+  const [errors, setErrors] = useState<Partial<Record<ProductField, string>>>({});
   const [myProducts, setMyProducts] = useState<Product[]>([]);
   const [myOrders, setMyOrders] = useState<Order[]>([]);
   const [dashboardLoading, setDashboardLoading] = useState(true);
@@ -86,21 +88,48 @@ export default function Farmer() {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    const next = { ...formData, [name]: value };
+    setFormData(next);
+    // Re-check a field live once it already shows an error, so the
+    // message clears as soon as the input is fixed.
+    if (errors[name as ProductField]) {
+      setErrors((prev) => ({
+        ...prev,
+        [name]: validateProductForm(next)[name as ProductField],
+      }));
+    }
   };
+
+  // Validate one field when the user leaves it, so mistakes are caught
+  // before submitting.
+  const handleBlur = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name } = e.target;
+    setErrors((prev) => ({
+      ...prev,
+      [name]: validateProductForm(formData)[name as ProductField],
+    }));
+  };
+
+  // Red border on a field with an error, green focus ring otherwise.
+  const fieldClass = (hasError: boolean) =>
+    `border p-3 w-full rounded focus:outline-none ${
+      hasError ? "border-red-500 focus:border-red-500" : "focus:border-green-600"
+    }`;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!userId) return;
-    setLoading(true);
-    setMessage("");
 
-    if (!formData.name || !formData.price || !formData.location || !formData.category || !formData.farming_method || !formData.harvest_date) {
-      setMessage("Please fill in all fields");
-      setMessageType("error");
-      setLoading(false);
+    const fieldErrors = validateProductForm(formData);
+    if (hasErrors(fieldErrors)) {
+      setErrors(fieldErrors);
       return;
     }
+    setErrors({});
+
+    setLoading(true);
+    setMessage("");
 
     try {
       if (editingId !== null) {
@@ -155,6 +184,7 @@ export default function Farmer() {
     });
     setEditingId(product.id);
     setMessage("");
+    setErrors({});
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -162,6 +192,7 @@ export default function Farmer() {
     setFormData(emptyForm);
     setEditingId(null);
     setMessage("");
+    setErrors({});
   };
 
   const handleDelete = async (product: Product) => {
@@ -245,22 +276,25 @@ export default function Farmer() {
             {editingId !== null ? "Edit Product" : "Add New Product"}
           </h2>
           <div className="p-6 border rounded shadow-md">
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
               <div>
                 <label className="block text-sm font-medium mb-1">Product Name *</label>
-                <input type="text" name="name" placeholder="e.g., Fresh Tomatoes" value={formData.name} onChange={handleChange} required className="border p-3 w-full rounded focus:outline-none focus:border-green-600" />
+                <input type="text" name="name" placeholder="e.g., Fresh Tomatoes" value={formData.name} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!errors.name} className={fieldClass(!!errors.name)} />
+                <FieldError message={errors.name} />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Price ($) *</label>
-                <input type="number" name="price" placeholder="e.g., 5.50" step="0.01" min="0" value={formData.price} onChange={handleChange} required className="border p-3 w-full rounded focus:outline-none focus:border-green-600" />
+                <input type="number" name="price" placeholder="e.g., 5.50" step="0.01" value={formData.price} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!errors.price} className={fieldClass(!!errors.price)} />
+                <FieldError message={errors.price} />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Farm Location *</label>
-                <input type="text" name="location" placeholder="e.g., Austin, Texas" value={formData.location} onChange={handleChange} required className="border p-3 w-full rounded focus:outline-none focus:border-green-600" />
+                <input type="text" name="location" placeholder="e.g., Austin, Texas" value={formData.location} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!errors.location} className={fieldClass(!!errors.location)} />
+                <FieldError message={errors.location} />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Category *</label>
-                <select name="category" value={formData.category} onChange={handleChange} required className="border p-3 w-full rounded focus:outline-none focus:border-green-600">
+                <select name="category" value={formData.category} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!errors.category} className={fieldClass(!!errors.category)}>
                   <option value="">-- Select Category --</option>
                   <option value="Vegetables">Vegetables</option>
                   <option value="Fruits">Fruits</option>
@@ -269,20 +303,23 @@ export default function Farmer() {
                   <option value="Livestock">Livestock</option>
                   <option value="Other">Other</option>
                 </select>
+                <FieldError message={errors.category} />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Farming Method *</label>
-                <select name="farming_method" value={formData.farming_method} onChange={handleChange} required className="border p-3 w-full rounded focus:outline-none focus:border-green-600">
+                <select name="farming_method" value={formData.farming_method} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!errors.farming_method} className={fieldClass(!!errors.farming_method)}>
                   <option value="">-- Select Method --</option>
                   <option value="Organic">Organic</option>
                   <option value="Conventional">Conventional</option>
                   <option value="Hydroponic">Hydroponic</option>
                   <option value="Biodynamic">Biodynamic</option>
                 </select>
+                <FieldError message={errors.farming_method} />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-1">Harvest Date *</label>
-                <input type="date" name="harvest_date" value={formData.harvest_date} onChange={handleChange} required className="border p-3 w-full rounded focus:outline-none focus:border-green-600" />
+                <input type="date" name="harvest_date" value={formData.harvest_date} onChange={handleChange} onBlur={handleBlur} aria-invalid={!!errors.harvest_date} className={fieldClass(!!errors.harvest_date)} />
+                <FieldError message={errors.harvest_date} />
               </div>
 
               {message && (

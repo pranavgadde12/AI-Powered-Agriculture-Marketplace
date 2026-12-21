@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { validateEmail } from "@/lib/validation";
+import { FieldError } from "@/app/_components/PageStates";
 
 export default function Login() {
   const router = useRouter();
@@ -11,9 +13,42 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+
+  const validateField = (field: "email" | "password", value: string) => {
+    if (field === "email") return validateEmail(value);
+    return value ? undefined : "Password is required.";
+  };
+
+  const handleBlur = (field: "email" | "password", value: string) => {
+    setErrors((prev) => ({ ...prev, [field]: validateField(field, value) }));
+  };
+
+  const handleChange = (
+    field: "email" | "password",
+    value: string,
+    setValue: (v: string) => void
+  ) => {
+    setValue(value);
+    setError("");
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: validateField(field, value) }));
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    const fieldErrors = {
+      email: validateEmail(email),
+      password: validateField("password", password),
+    };
+    if (fieldErrors.email || fieldErrors.password) {
+      setErrors(fieldErrors);
+      return;
+    }
+    setErrors({});
+
     setLoading(true);
     setError("");
 
@@ -35,28 +70,32 @@ export default function Login() {
         <h1 className="text-2xl font-bold mb-2">Welcome Back</h1>
         <p className="text-gray-500 mb-6 text-sm">Log in to your FarmIQ account</p>
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        <form onSubmit={handleLogin} noValidate className="space-y-4">
           <div>
             <label className="block text-sm font-medium mb-1">Email</label>
             <input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => handleChange("email", e.target.value, setEmail)}
+              onBlur={(e) => handleBlur("email", e.target.value)}
               placeholder="you@example.com"
-              required
-              className="w-full border p-3 rounded focus:outline-none focus:border-green-600"
+              aria-invalid={!!errors.email}
+              className={`w-full border p-3 rounded focus:outline-none ${errors.email ? "border-red-500 focus:border-red-500" : "focus:border-green-600"}`}
             />
+            <FieldError message={errors.email} />
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">Password</label>
             <input
               type="password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => handleChange("password", e.target.value, setPassword)}
+              onBlur={(e) => handleBlur("password", e.target.value)}
               placeholder="Your password"
-              required
-              className="w-full border p-3 rounded focus:outline-none focus:border-green-600"
+              aria-invalid={!!errors.password}
+              className={`w-full border p-3 rounded focus:outline-none ${errors.password ? "border-red-500 focus:border-red-500" : "focus:border-green-600"}`}
             />
+            <FieldError message={errors.password} />
           </div>
 
           {error && (
